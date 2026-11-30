@@ -1,7 +1,8 @@
 from collections.abc import AsyncGenerator
 import logging
+from typing import Protocol
 
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -16,15 +17,36 @@ logger = logging.getLogger("patchops.db")
 
 def _build_engine(database_url: str) -> AsyncEngine:
     connect_args: dict[str, object] = {}
-    if database_url.startswith("sqlite"):
+    is_sqlite = database_url.startswith("sqlite")
+    if is_sqlite:
         connect_args["check_same_thread"] = False
 
-    return create_async_engine(
+    engine = create_async_engine(
         database_url,
         echo=False,
         pool_pre_ping=True,
         connect_args=connect_args,
     )
+
+    if is_sqlite:
+
+        class _CursorConnection(Protocol):
+            def cursor(self) -> "_SqliteCursor": ...
+
+        class _SqliteCursor(Protocol):
+            def execute(self, sql: str) -> object: ...
+            def close(self) -> None: ...
+
+        @event.listens_for(engine.sync_engine, "connect")
+        def _set_sqlite_pragma(
+            dbapi_connection: _CursorConnection,
+            _connection_record: object,
+        ) -> None:
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+
+    return engine
 
 
 _engine: AsyncEngine | None = None
