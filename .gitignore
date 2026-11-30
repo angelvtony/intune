@@ -1,0 +1,132 @@
+# ──────────────────────────────────────────────
+# Python
+# ──────────────────────────────────────────────
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env/
+
+# Cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# Distribution and packaging
+*.egg-info/
+*.egg
+dist/
+build/
+sdist/
+wheels/
+*.whl
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.cover
+
+# mypy
+.mypy_cache/
+
+# ruff
+.ruff_cache/
+
+# ──────────────────────────────────────────────
+# Node.js and frontend
+# ──────────────────────────────────────────────
+
+node_modules/
+.npm/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ──────────────────────────────────────────────
+# Build output
+# ──────────────────────────────────────────────
+
+# Vite
+frontend/dist/
+frontend/.vite/
+
+# General build output
+*.tsbuildinfo
+
+# ──────────────────────────────────────────────
+# Environment and secrets
+# ──────────────────────────────────────────────
+
+.env
+.env.local
+.env.development
+.env.production
+.env.*.local
+
+# ──────────────────────────────────────────────
+# Databases
+# ──────────────────────────────────────────────
+
+*.db
+*.sqlite
+*.sqlite3
+
+# ──────────────────────────────────────────────
+# ML model artifacts
+# ──────────────────────────────────────────────
+
+# Serialized models (keep training code, ignore large binaries)
+*.joblib
+*.pkl
+*.pickle
+*.h5
+*.hdf5
+*.onnx
+
+# MLflow or experiment tracking
+mlruns/
+
+# ──────────────────────────────────────────────
+# IDE and editor files
+# ──────────────────────────────────────────────
+
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ──────────────────────────────────────────────
+# OS files
+# ──────────────────────────────────────────────
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ──────────────────────────────────────────────
+# Logs
+# ──────────────────────────────────────────────
+
+*.log
+logs/
+
+# ──────────────────────────────────────────────
+# Temporary and generated files
+# ──────────────────────────────────────────────
+
+tmp/
+temp/
+*.tmp
