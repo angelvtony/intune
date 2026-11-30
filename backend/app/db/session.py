@@ -1,0 +1,82 @@
+from collections.abc import AsyncGenerator
+import logging
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+
+from app.core.config import get_settings
+
+logger = logging.getLogger("patchops.db")
+
+
+def _build_engine(database_url: str) -> AsyncEngine:
+    connect_args: dict[str, object] = {}
+    if database_url.startswith("sqlite"):
+        connect_args["check_same_thread"] = False
+
+    return create_async_engine(
+        database_url,
+        echo=False,
+        pool_pre_ping=True,
+        connect_args=connect_args,
+    )
+
+
+_engine: AsyncEngine | None = None
+_session_factory: async_sessionmaker[AsyncSession] | None = None
+
+
+def get_engine() -> AsyncEngine:
+    """Return the lazily initialized async SQLAlchemy engine."""
+    global _engine
+    if _engine is None:
+        settings = get_settings()
+        _engine = _build_engine(settings.database_url)
+    return _engine
+
+
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """Return the lazily initialized async session factory."""
+    global _session_factory
+    if _session_factory is None:
+        _session_factory = async_sessionmaker(
+            bind=get_engine(),
+            class_=AsyncSession,
+            expire_on_commit=False,
+            autoflush=False,
+        )
+    return _session_factory
+
+
+async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
+    """FastAPI dependency yielding an async database session."""
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        yield session
+
+
+async def check_database_connection(session: AsyncSession) -> bool:
+    """Verify database connectivity by executing a lightweight SELECT 1 query."""
+    try:
+        await session.execute(text("SELECT 1"))
+        return True
+    except Exception as exc:
+        logger.error(
+            "database_connectivity_check_failed",
+            exc_info=exc,
+        )
+        return False
+
+
+async def dispose_engine() -> None:
+    """Dispose the database engine and reset cached references on shutdown."""
+    global _engine, _session_factory
+    if _engine is not None:
+        await _engine.dispose()
+        _engine = None
+        _session_factory = None

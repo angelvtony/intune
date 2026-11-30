@@ -16,6 +16,26 @@ export class ApiError extends Error {
   }
 }
 
+export class RequestAbortedError extends Error {
+  constructor(message = 'Request was aborted') {
+    super(message);
+    this.name = 'AbortError';
+  }
+}
+
+export function isAbortError(error: unknown): boolean {
+  if (error instanceof RequestAbortedError) {
+    return true;
+  }
+  if (error instanceof DOMException && error.name === 'AbortError') {
+    return true;
+  }
+  if (error instanceof Error && error.name === 'AbortError') {
+    return true;
+  }
+  return false;
+}
+
 export interface RequestOptions {
   headers?: HeadersInit;
   signal?: AbortSignal;
@@ -30,13 +50,19 @@ function buildUrl(baseUrl: string, path: string): string {
   return `${baseUrl}${normalizedPath}`;
 }
 
-async function parseErrorDetail(response: Response): Promise<string> {
+async function parseErrorDetail(
+  response: Response,
+  signal?: AbortSignal,
+): Promise<string> {
   try {
     const data = (await response.json()) as ApiErrorPayload;
     if (typeof data.detail === 'string' && data.detail.length > 0) {
       return data.detail;
     }
-  } catch {
+  } catch (error) {
+    if (signal?.aborted || isAbortError(error)) {
+      throw new RequestAbortedError();
+    }
     // Non-JSON error body; fall back to HTTP status text.
   }
 
@@ -50,6 +76,10 @@ export function createApiClient(config: ApiClientConfig) {
     body?: unknown,
     options?: RequestOptions,
   ): Promise<T> {
+    if (options?.signal?.aborted) {
+      throw new RequestAbortedError();
+    }
+
     const headers = new Headers(options?.headers);
     headers.set('Accept', 'application/json');
 
@@ -57,15 +87,27 @@ export function createApiClient(config: ApiClientConfig) {
       headers.set('Content-Type', 'application/json');
     }
 
-    const response = await fetch(buildUrl(config.baseUrl, path), {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: options?.signal,
-    });
+    let response: Response;
+    try {
+      response = await fetch(buildUrl(config.baseUrl, path), {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: options?.signal,
+      });
+    } catch (error) {
+      if (options?.signal?.aborted || isAbortError(error)) {
+        throw new RequestAbortedError();
+      }
+      throw error;
+    }
+
+    if (options?.signal?.aborted) {
+      throw new RequestAbortedError();
+    }
 
     if (!response.ok) {
-      const detail = await parseErrorDetail(response);
+      const detail = await parseErrorDetail(response, options?.signal);
       throw new ApiError(response.status, detail);
     }
 
@@ -73,7 +115,14 @@ export function createApiClient(config: ApiClientConfig) {
       return undefined as T;
     }
 
-    return (await response.json()) as T;
+    try {
+      return (await response.json()) as T;
+    } catch (error) {
+      if (options?.signal?.aborted || isAbortError(error)) {
+        throw new RequestAbortedError();
+      }
+      throw error;
+    }
   }
 
   return {

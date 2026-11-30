@@ -5,7 +5,7 @@ import { PageHeading } from '@/components/layout/PageHeading';
 import { LinkButton } from '@/components/ui/LinkButton';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { env } from '@/lib/env';
+import { useBackendHealth } from '@/hooks/useBackendHealth';
 
 export interface FleetOverviewPageProps {}
 
@@ -37,6 +37,18 @@ const WORKSPACE_PREREQUISITES = [
 ] as const;
 
 export function FleetOverviewPage(_props: FleetOverviewPageProps) {
+  const { data: health, isPending, isFetching, isError } = useBackendHealth();
+
+  const backendBadge = isError
+    ? { variant: 'neutral' as const, label: 'API: Offline' }
+    : health?.status === 'ok'
+      ? { variant: 'success' as const, label: 'API: Connected' }
+      : health?.status === 'degraded'
+        ? { variant: 'warning' as const, label: 'API: Degraded' }
+        : isPending || isFetching
+          ? { variant: 'info' as const, label: 'API: Checking' }
+          : { variant: 'neutral' as const, label: 'API: Offline' };
+
   return (
     <PageContainer>
       <PageHeading
@@ -72,8 +84,12 @@ export function FleetOverviewPage(_props: FleetOverviewPageProps) {
               scores, or remediation records have been synchronized.
             </p>
           </div>
-          <div className="shrink-0 font-mono text-[12px] text-text-muted">
-            API: {env.apiBaseUrl}
+          <div className="shrink-0">
+            <StatusBadge
+              variant={backendBadge.variant}
+              label={backendBadge.label}
+              showDot
+            />
           </div>
         </div>
 

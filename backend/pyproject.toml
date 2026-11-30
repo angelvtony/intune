@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "patchops-backend"
+version = "0.1.0"
+description = "PatchOps FastAPI backend foundation for predictive patch failure analytics."
+requires-python = "==3.12.*"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
