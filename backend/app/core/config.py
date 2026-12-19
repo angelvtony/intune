@@ -1,10 +1,23 @@
 from functools import lru_cache
 import json
+from pathlib import Path
+import tempfile
 from typing import Annotated, Literal
 from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+_BACKEND_DIR = Path(__file__).resolve().parents[2]
+_PROJECT_REPO_ROOT = (
+    _BACKEND_DIR.parent
+    if any(
+        (_BACKEND_DIR.parent / marker).exists()
+        for marker in (".git", "AGENTS.md", "frontend")
+    )
+    else _BACKEND_DIR
+)
 
 
 class Settings(BaseSettings):
@@ -33,6 +46,43 @@ class Settings(BaseSettings):
             "http://127.0.0.1:5173",
         ]
     )
+
+    # Import staging and parser security limits
+    staging_dir: Path = Field(
+        default_factory=lambda: Path(tempfile.gettempdir()) / "patchops_staging"
+    )
+    import_max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
+    import_multipart_overhead_bytes: int = Field(default=64 * 1024, gt=0)
+    import_max_rows: int = Field(default=25_000, gt=0)
+    import_max_columns: int = Field(default=50, gt=0)
+    import_max_cell_length: int = Field(default=2_048, gt=0)
+    import_max_samples_per_column: int = Field(default=5, gt=0)
+    import_max_sample_length: int = Field(default=120, gt=0)
+    import_xlsx_max_zip_entries: int = Field(default=250, gt=0)
+    import_xlsx_max_uncompressed_bytes: int = Field(default=50 * 1024 * 1024, gt=0)
+    import_xlsx_max_compression_ratio: float = Field(default=20.0, gt=1.0)
+    import_xlsx_ratio_threshold_bytes: int = Field(default=1 * 1024 * 1024, gt=0)
+    import_session_ttl_seconds: int = Field(default=86_400, gt=0)
+    import_orphan_ttl_seconds: int = Field(default=300, ge=0)
+    import_worker_concurrency: int = Field(default=8, ge=1, le=64)
+
+    @field_validator("staging_dir", mode="before")
+    @classmethod
+    def validate_staging_dir(cls, value: object) -> Path:
+        if isinstance(value, Path):
+            raw = str(value).strip()
+        elif isinstance(value, str):
+            raw = value.strip()
+        else:
+            raise ValueError("STAGING_DIR must be a valid filesystem path.")
+        if not raw:
+            raise ValueError("STAGING_DIR must not be empty.")
+        resolved = Path(raw).expanduser().resolve()
+        if resolved == _PROJECT_REPO_ROOT or resolved.is_relative_to(_PROJECT_REPO_ROOT):
+            raise ValueError(
+                "STAGING_DIR must be located outside the project repository."
+            )
+        return resolved
 
     @field_validator("api_v1_prefix")
     @classmethod

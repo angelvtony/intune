@@ -12,6 +12,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.db.session import dispose_engine, get_engine
+from app.ingestion.upload_middleware import BoundedUploadBodyMiddleware
 
 logger = logging.getLogger("patchops.app")
 
@@ -44,6 +45,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 def create_app(settings_override: Settings | None = None) -> FastAPI:
     """Create and configure the PatchOps FastAPI application."""
     settings = settings_override or get_settings()
+    settings_provider = (
+        get_settings
+        if settings_override is None or settings_override is get_settings()
+        else (lambda: settings)
+    )
     configure_logging(settings.log_level)
 
     app = FastAPI(
@@ -53,14 +59,6 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         docs_url=f"{settings.api_v1_prefix}/docs",
         redoc_url=f"{settings.api_v1_prefix}/redoc",
         lifespan=lifespan,
-    )
-
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Accept", "Content-Type", "X-Request-ID"],
     )
 
     @app.middleware("http")
@@ -86,6 +84,23 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             },
         )
         return response
+
+    app.add_middleware(
+        BoundedUploadBodyMiddleware,
+        settings_provider=settings_provider,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Accept",
+            "Content-Type",
+            "X-Request-ID",
+            "X-Organization-ID",
+        ],
+    )
 
     register_exception_handlers(app)
     app.include_router(api_v1_router, prefix=settings.api_v1_prefix)

@@ -13,10 +13,12 @@ from app.main import create_app
 def test_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     """Create isolated test settings with an ephemeral SQLite database."""
     db_file = tmp_path / "test_patchops.db"
+    staging_dir = tmp_path / "staging"
     monkeypatch.setenv("ENVIRONMENT", "test")
     monkeypatch.setenv("LOG_LEVEL", "WARNING")
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{db_file.as_posix()}")
     monkeypatch.setenv("CORS_ORIGINS", "http://localhost:5173")
+    monkeypatch.setenv("STAGING_DIR", str(staging_dir))
     get_settings.cache_clear()
     return get_settings()
 

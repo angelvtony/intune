@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.ingestion.exceptions import ImportStagingError
 from app.schemas.common import ErrorResponse
 
 logger = logging.getLogger("patchops.exceptions")
@@ -12,6 +13,26 @@ logger = logging.getLogger("patchops.exceptions")
 
 def register_exception_handlers(app: FastAPI) -> None:
     """Register global exception handlers enforcing the { detail: str } error schema."""
+
+    @app.exception_handler(ImportStagingError)
+    async def import_staging_exception_handler(
+        request: Request, exc: ImportStagingError
+    ) -> JSONResponse:
+        logger.warning(
+            "import_staging_error",
+            extra={
+                "extra_fields": {
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status_code": exc.status_code,
+                    "detail": exc.detail,
+                }
+            },
+        )
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=ErrorResponse(detail=exc.detail).model_dump(),
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(
