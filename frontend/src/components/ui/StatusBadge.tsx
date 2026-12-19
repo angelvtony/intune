@@ -52,7 +52,7 @@ export function StatusBadge({
     <span
       aria-label={`Status: ${label}`}
       className={cn(
-        'inline-flex h-[22px] items-center gap-1.5 rounded-sm px-2 text-[12px] font-medium leading-[1.4]',
+        'inline-flex h-[22px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 text-[12px] font-medium leading-[1.4]',
         styles.container,
         className,
       )}

@@ -58,6 +58,7 @@ pnpm-debug.log*
 # Vite
 frontend/dist/
 frontend/.vite/
+.netlify/
 
 # General build output
 *.tsbuildinfo

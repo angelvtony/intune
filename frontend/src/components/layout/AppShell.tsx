@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { AppSidebar } from '@/components/layout/AppSidebar';
+import { ToastStack } from '@/components/ui/ToastStack';
 
 export interface AppShellProps {}
 
@@ -32,6 +33,8 @@ export function AppShell(_props: AppShellProps) {
           <Outlet />
         </main>
       </div>
+
+      <ToastStack />
     </div>
   );
 }

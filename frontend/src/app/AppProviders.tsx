@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
+import { DemoProvider } from '@/app/DemoContext';
 import { queryClient } from '@/app/queryClient';
 
 export interface AppProvidersProps {
@@ -10,7 +11,9 @@ export interface AppProvidersProps {
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>{children}</BrowserRouter>
+      <BrowserRouter>
+        <DemoProvider>{children}</DemoProvider>
+      </BrowserRouter>
     </QueryClientProvider>
   );
 }
